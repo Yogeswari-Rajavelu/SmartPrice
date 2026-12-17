@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111827">
+    <title>SmartPrice | Compare Smarter</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="navbar">
+    <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">S</span><span>SmartPrice</span></a>
+    <div class="nav-note"><span class="live-dot"></span> Marketplace price comparison</div>
+</header>
+
+<section class="hero">
+    <div class="eyebrow">COMPARE • EVALUATE • SAVE</div>
+    <h1>Find the right deal.<br><span>Not just the lowest price.</span></h1>
+    <p class="hero-copy">Compare product offers from Amazon, Flipkart and Meesho, review available ratings, and open the seller's product page.</p>
+    <form class="search-form" method="POST" action="{{ url_for('home') }}">
+        <label class="sr-only" for="keyword">Product name</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="keyword" type="search" name="keyword" maxlength="120" placeholder="Try Samsung Galaxy S25 256GB" value="{{ keyword|default('') }}" required>
+        <label class="sr-only" for="preference">Sort results</label>
+        <select id="preference" name="preference">
+            <option value="best_value" {% if preference|default('best_value') == 'best_value' %}selected{% endif %}>Best value</option>
+            <option value="lowest_price" {% if preference|default('best_value') == 'lowest_price' %}selected{% endif %}>Lowest price</option>
+            <option value="highest_quality" {% if preference|default('best_value') == 'highest_quality' %}selected{% endif %}>Highest quality score</option>
+        </select>
+        <button type="submit">Compare prices <span aria-hidden="true">→</span></button>
+    </form>
+    <div class="marketplaces"><span>Searching across</span><b>Amazon</b><b>Flipkart</b><b>Meesho</b></div>
+</section>
+
+<main class="content">
+    {% if error %}
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if products %}
+        <section class="results-heading">
+            <div>
+                <div class="eyebrow">LIVE SEARCH RESULTS</div>
+                <h2>Offers for “{{ keyword }}”</h2>
+                <p>{{ products|length }} matching marketplace offer(s) returned by the connected product-data service.</p>
+            </div>
+            {% if credits_remaining is not none %}
+            <div class="credit-pill"><span class="live-dot"></span>{{ credits_remaining }} API credits remaining</div>
+            {% endif %}
+        </section>
+
+        {% if comparison_message %}
+        <div class="alert alert-info"><strong>Price comparison note:</strong> {{ comparison_message }}</div>
+        {% endif %}
+
+        <section class="summary-grid">
+            <article class="summary-card summary-lowest">
+                <div class="summary-label">Lowest listed price</div>
+                {% if lowest_offer %}
+                    <div class="summary-price">₹{{ '%.2f'|format(lowest_offer.comparison_price) }}</div>
+                    <div class="summary-detail">{{ lowest_offer.seller }} · {{ lowest_offer.name }}</div>
+                    {% if lowest_offer.product_url %}<a href="{{ lowest_offer.product_url }}" target="_blank" rel="noopener noreferrer">Open lowest offer ↗</a>{% endif %}
+                {% else %}<div class="summary-muted">Not available</div>{% endif %}
+            </article>
+            <article class="summary-card summary-quality">
+                <div class="summary-label">Highest quality indicator</div>
+                {% if best_quality %}
+                    <div class="summary-price">{{ '%.2f'|format(best_quality.quality_score) }}<small>/100</small></div>
+                    <div class="summary-detail">{{ best_quality.seller }} · {{ best_quality.name }}</div>
+                    <span class="summary-footnote">Based on available ratings and reviews</span>
+                {% else %}<div class="summary-muted">Not enough rating data</div>{% endif %}
+            </article>
+            <article class="summary-card summary-value">
+                <div class="summary-label">Best value recommendation</div>
+                {% if best_value %}
+                    <div class="summary-price">{{ '%.2f'|format(best_value.value_score) }}<small>/100</small></div>
+                    <div class="summary-detail">{{ best_value.seller }} · {{ best_value.name }}</div>
+                    <span class="summary-footnote">65% quality indicator + 35% price score</span>
+                {% else %}<div class="summary-muted">Not enough data to calculate</div>{% endif %}
+            </article>
+        </section>
+
+        <div class="list-heading"><h3>Compare marketplace offers</h3><span>Sorted by {{ preference|replace('_', ' ') }}</span></div>
+        <section class="product-grid">
+            {% for product in products %}
+            <article class="product-card">
+                <div class="product-visual">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" onerror="this.onerror=null;this.src='{{ url_for('static', filename='images/phone-placeholder.svg') }}';">
+                    {% else %}
+                        <img src="{{ url_for('static', filename='images/phone-placeholder.svg') }}" alt="Product image unavailable" loading="lazy">
+                    {% endif %}
+                    <span class="seller-chip">{{ product.seller }}</span>
+                </div>
+                <div class="product-body">
+                    <div class="badges">
+                        {% if product.is_lowest_price %}<span class="tag tag-lowest">Lowest price</span>{% endif %}
+                        {% if product.is_best_quality %}<span class="tag tag-quality">Best quality score</span>{% endif %}
+                        {% if product.is_best_value %}<span class="tag tag-value">Best value</span>{% endif %}
+                    </div>
+                    <h3>{{ product.name }}</h3>
+                    <div class="price-line"><span>Listed price</span><strong>₹{{ '%.2f'|format(product.price) }}</strong></div>
+                    {% if product.delivery_charge is not none %}
+                        <div class="detail-line"><span>Delivery charge</span><span>₹{{ '%.2f'|format(product.delivery_charge) }}</span></div>
+                    {% else %}
+                        <div class="detail-line"><span>Delivery charge</span><span class="muted">Check at checkout</span></div>
+                    {% endif %}
+                    <div class="detail-line comparison-line"><span>Compared amount</span><strong>₹{{ '%.2f'|format(product.comparison_price) }}</strong></div>
+                    <div class="rating-block">
+                        {% if product.rating is not none %}
+                            <span class="rating-star">★</span><strong>{{ product.rating }}/5</strong>
+                            {% if product.review_count is not none %}<span class="muted">({{ product.review_count }} reviews)</span>{% endif %}
+                        {% else %}<span class="muted">Customer rating unavailable</span>{% endif %}
+                    </div>
+                    <div class="score-row">
+                        <span>Quality indicator</span>
+                        {% if product.quality_score is not none %}<strong>{{ '%.2f'|format(product.quality_score) }}/100</strong>{% else %}<strong class="muted">N/A</strong>{% endif %}
+                    </div>
+                    {% if product.quality_score is not none %}
+                        <div class="score-track"><span style="width: {{ [product.quality_score, 100]|min }}%"></span></div>
+                        <p class="score-note">{{ product.quality_data_status|default('Partial') }} data · Based on ratings/reviews available from the source, not a technical quality inspection.</p>
+                    {% else %}<p class="score-note">No quality score: the source did not return enough rating information.</p>{% endif %}
+                    {% if product.value_score is not none %}
+                        <div class="detail-line"><span>Value score</span><strong>{{ '%.2f'|format(product.value_score) }}/100</strong></div>
+                    {% endif %}
+                    <div class="card-actions">
+                        {% if product.product_url %}
+                            <a class="shop-button" href="{{ product.product_url }}" target="_blank" rel="noopener noreferrer">Shop on {{ product.seller }} <span>↗</span></a>
+                        {% else %}
+                            <span class="shop-unavailable">Shopping link unavailable</span>
+                        {% endif %}
+                        <a class="history-button" href="{{ url_for('price_history', product_name=product.name) }}" title="View saved price observations">Price history</a>
+                    </div>
+                    <div class="source-note">Data source: {{ product.data_source|default('Marketplace data provider') }}</div>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        <p class="disclaimer">Prices and availability can change. Verify the product variant, seller, delivery charge, discounts and final checkout amount on the shopping website before ordering. Quality indicators depend on the rating and review data returned by the source.</p>
+    {% elif keyword and not error %}
+        <div class="empty-state"><h2>No matching offers found</h2><p>Try a more specific product name and include storage or variant details where relevant.</p></div>
+    {% else %}
+        <section class="how-it-works">
+            <div class="eyebrow">HOW SMARTPRICE WORKS</div>
+            <div class="how-grid">
+                <article><span>01</span><h3>Search a product</h3><p>Enter a brand, model and variant.</p></article>
+                <article><span>02</span><h3>Compare offers</h3><p>Review marketplace prices and available ratings.</p></article>
+                <article><span>03</span><h3>Choose confidently</h3><p>Find the lowest offer or best value and open the seller page.</p></article>
+            </div>
+        </section>
+    {% endif %}
+</main>
+<footer class="site-footer">SmartPrice · Compare smarter, shop better.</footer>
+</body>
+</html>

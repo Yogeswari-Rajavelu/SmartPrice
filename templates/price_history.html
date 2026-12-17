@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartPrice | Price History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="navbar">
+    <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">S</span><span>SmartPrice</span></a>
+    <a class="back-link" href="{{ url_for('home') }}">← Back to search</a>
+</header>
+<main class="history-container">
+    <div class="eyebrow">SAVED PRICE OBSERVATIONS</div>
+    <h1>Price history</h1>
+    <p class="history-product">{{ product_name }}</p>
+    <p class="history-explainer">The chart shows the comparable amount saved for each search. When delivery charges were unavailable, this amount is the listed product price only.</p>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    {% if history %}
+        <section class="chart-card">
+            <h2>Recorded comparison price</h2>
+            <canvas id="priceChart" width="900" height="300" aria-label="Price history chart"></canvas>
+        </section>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Marketplace</th><th>Listed price</th><th>Delivery</th><th>Compared amount</th><th>Quality indicator</th><th>Recorded at</th></tr></thead>
+                <tbody>
+                {% for item in history %}
+                    <tr>
+                        <td>{{ item.seller_name }}</td>
+                        <td>₹{{ '%.2f'|format(item.price or 0) }}</td>
+                        <td>{% if item.delivery_charge is not none %}₹{{ '%.2f'|format(item.delivery_charge) }}{% else %}Not supplied{% endif %}</td>
+                        <td>{% if item.total_cost is not none %}₹{{ '%.2f'|format(item.total_cost) }}{% else %}Not available{% endif %}</td>
+                        <td>{% if item.quality_score is not none %}{{ '%.2f'|format(item.quality_score) }}/100{% else %}Not available{% endif %}</td>
+                        <td>{{ item.recorded_at }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state"><h2>No saved price observations</h2><p>Run a successful search and make sure MySQL is connected to record price history.</p></div>
+    {% endif %}
+</main>
+{% if history %}
+<script>
+window.smartPriceHistory = { labels: {{ chart_labels|tojson }}, values: {{ chart_values|tojson }} };
+</script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% endif %}
+</body>
+</html>

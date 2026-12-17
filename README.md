@@ -77,7 +77,7 @@ Yogeswari
 ## 9. Application Screenshots
 
 ### SmartPrice Screenshot 1
-![SmartPrice Screenshot 1](screenshots/Screenshot%202026-12-17%20215104.png)
+![SmartPrice Screenshot 2](screenshots/Screenshot%202026-12-17%20215018.png)
 
 ### SmartPrice Screenshot 2
-![SmartPrice Screenshot 2](screenshots/Screenshot%202026-12-17%20215018.png)
+![SmartPrice Screenshot 1](screenshots/Screenshot%202026-12-17%20215104.png)
